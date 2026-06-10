@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <script>
+        (function () {
+            const saved = localStorage.getItem('sl-theme');
+            if (saved) { document.documentElement.setAttribute('data-theme', saved); }
+        })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estatísticas - StockLanches</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <link rel="stylesheet" th:href="@{/css/estilo-clean.css}">
+    
+    <style>
+      /* ── ESTÉTICA DINÂMICA INTEGRADA EM CARDS ADAPTÁVEIS AO TEMA ── */
+      .bi-container { font-family: 'DM Sans', sans-serif; margin-top: 5px; }
+      
+      .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 14px; }
+      
+      /* 🟢 CORRIGIDO: O background agora herda var(--bg-card) do seu tema para acompanhar o Dark Mode */
+      .kpi { 
+        background: var(--bg-card, #ffffff); 
+        border: 1px solid var(--border-color, rgba(0,0,0,0.08)); 
+        border-radius: 12px; 
+        padding: 14px 16px; 
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04); 
+      }
+      .kpi-top { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+      .kpi-icon { font-size: 14px; }
+      .kpi-label { font-size: 9px; font-weight: 600; color: var(--text-secondary, #a0a09c); text-transform: uppercase; letter-spacing: .07em; }
+      .kpi-val { font-size: 22px; font-weight: 600; line-height: 1.1; color: var(--text-primary); }
+      
+      .kpi-badge { 
+        display: inline-flex; 
+        align-items: center; 
+        gap: 3px; 
+        font-size: 10px; 
+        font-weight: 600; 
+        margin-top: 5px; 
+        padding: 2px 8px; 
+        border-radius: 20px; 
+      }
+      .b-neu { background: rgba(37,99,235,0.1); color: #185FA5; }
+      .b-pur { background: rgba(168,85,247,0.1); color: #3C3489; }
+      
+      /* 🟢 CORRIGIDO: Modificado o background e a borda para se adequarem em tempo real */
+      .bi-card { 
+        background: var(--bg-card, #ffffff); 
+        border: 1px solid var(--border-color, rgba(0,0,0,0.08)); 
+        border-radius: 12px; 
+        padding: 16px; 
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04); 
+      }
+      .bi-card-title { font-size: 10px; font-weight: 600; color: var(--text-secondary, #6b6b67); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: .07em; }
+      .bi-card-title i { font-size: 14px; }
+      
+      .bi-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+      .bi-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+      .legend-row { display: flex; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+      .ltext { font-size: 10px; color: var(--text-secondary, #6b6b67); display: flex; align-items: center; gap: 4px; }
+      .ldot  { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+      
+      .pagto-side  { display: flex; align-items: center; gap: 14px; }
+      .pagto-meta  { flex: 1; }
+      .pagto-row   { margin-bottom: 8px; }
+      .pagto-lbl   { font-size: 9px; color: var(--text-secondary, #a0a09c); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+      .pagto-val   { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+      .pagto-sub   { font-size: 10px; color: var(--text-secondary, #a0a09c); }
+      
+      /* Linhas divisórias internas baseadas no token dinâmico */
+      .stock-item, .nd-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border-color, rgba(0,0,0,0.06)); font-size: 11px; color: var(--text-primary); }
+      .stock-item:last-child, .nd-item:last-child { border-bottom: none; }
+      
+      .sqty, .ndbadge { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+      .scrit   { background: rgba(220,38,38,0.1); color: #A32D2D; }
+      .slow    { background: rgba(245,158,11,0.1); color: #854F0B; }
+      .sok     { background: rgba(22,163,74,0.1); color: #3B6D11; }
+      .ndbadge { background: rgba(220,38,38,0.1); color: #A32D2D; }
+      .nd-hint { margin-top: 8px; font-size: 10px; color: var(--text-secondary, #a0a09c); }
+      
+      /* Rodapé de Insights adaptável para o Modo Escuro */
+      .insights-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+      .ins { border-radius: 8px; padding: 11px 13px; display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--border-color, rgba(0,0,0,0.04)); box-shadow: 0 1px 2px rgba(0,0,0,0.02); background: var(--bg-card, #ffffff); }
+      .ins i { font-size: 16px; margin-top: 1px; flex-shrink: 0; }
+      .ins-text strong { display: block; font-size: 11px; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+      .ins-text span   { font-size: 10px; color: var(--text-secondary, #6b6b67); line-height: 1.5; }
+      
+      /* Cores de fundo suavizadas nos insights para manter legibilidade nos dois temas */
+      .i-amb { background: var(--bg-hover, #FAEEDA); }  .i-amb i { color: #854F0B; }
+      .i-tea { background: var(--bg-hover, #E1F5EE); }  .i-tea i { color: #0F6E56; }
+      .i-grn { background: var(--bg-hover, #EAF3DE); }  .i-grn i { color: #3B6D11; }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-layout">
+
+        <aside class="sidebar">
+            <div>
+                <div class="logo-container">
+                    <i class="fas fa-burger logo-icon" style="width:34px;height:34px;background:#2563eb;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;"></i>
+                    <div class="logo-text">
+                        <h1>StockLanches</h1>
+                        <p>SaaS v3.0</p>
+                    </div>
+                </div>
+         
+                <div class="user-profile-card">
+                    <p class="user-profile-label">Usuário Logado</p>
+                    <p class="user-profile-email" th:text="${emailUsuario}">email@exemplo.com</p>
+                </div>
+         
+                <nav class="menu-nav">
+                    <span class="menu-label">Operacional</span>
+                    <a th:href="@{/pdv}" class="menu-item"><i class="fas fa-desktop"></i> PDV</a>
+                    <a th:href="@{/consultar}" class="menu-item"><i class="fas fa-boxes-stacked"></i> Estoque</a>
+                    <a th:href="@{/produtos}" class="menu-item"><i class="fas fa-burger"></i> Produtos</a>
+         
+                    <span class="menu-label">Gestão</span>
+                    <a th:href="@{/estatisticas}" class="menu-item active"><i class="fas fa-chart-line"></i> Estatísticas</a>
+                    <a th:href="@{/historico}" class="menu-item"><i class="fas fa-history"></i> Histórico</a>
+                    <a th:href="@{/configuracoes}" class="menu-item"><i class="fas fa-cog"></i> Ajustes</a>
+                </nav>
+            </div>
+         
+            <div>
+                <a th:href="@{/logout}" class="menu-item btn-logout"><i class="fas fa-sign-out-alt"></i> Sair</a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            
+            <div class="topbar" style="padding: 0 0 15px 0; margin-bottom: 20px; border-bottom: 1px solid var(--border-color);">
+                <div>
+                    <h1 style="font-size: 22px; font-weight: 700; color: var(--text-primary);">Painel de Estatísticas</h1>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
+    Atualizado agora • <span id="currentDate">Carregando data...</span>
+</p>
+                </div>
+                <div class="topbar-date" style="font-size: 12px; padding: 6px 14px; background: var(--bg-hover); color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: 20px;"><i class="ti ti-refresh" style="font-size:11px;vertical-align:-1px;margin-right:4px"></i>Tempo real</div>
+            </div>
+
+            <input type="hidden" id="cat-vendas-nomes" th:value="${catVendasNomes}">
+            <input type="hidden" id="cat-vendas-qtds" th:value="${catVendasQtds}">
+            <input type="hidden" id="cat-lucro-nomes" th:value="${catLucroNomes}">
+            <input type="hidden" id="cat-lucro-qtds" th:value="${catLucroQtds}">
+            <input type="hidden" id="data-pix" th:value="${qtdPix}">
+            <input type="hidden" id="data-dinheiro" th:value="${qtdDinheiro}">
+            <input type="hidden" id="data-cartao" th:value="${qtdCartao}">
+            <input type="hidden" id="data-top-nomes" th:value="${top5Nomes}">
+            <input type="hidden" id="data-top-qtds" th:value="${top5Qtds}">
+            <input type="hidden" id="data-top-valores" th:value="${top5Valores}">
+            <input type="hidden" id="horas-pedidos" th:value="${horasPedidos}">
+            <input type="hidden" id="horas-faturamento" th:value="${horasFaturamento}">
+
+            <div class="bi-container">
+                
+                <div class="kpi-grid">
+                  <div class="kpi">
+                    <div class="kpi-top"><i class="ti ti-currency-dollar kpi-icon" style="color:#185FA5"></i><span class="kpi-label">Faturamento do dia</span></div>
+                    <div class="kpi-val" style="color:#185FA5;" th:text="'R$ ' + ${faturamentoDiario}">R$ 0</div>
+                    <span class="kpi-badge b-neu">fluxo ativo</span>
+                  </div>
+                  <div class="kpi">
+                    <div class="kpi-top"><i class="ti ti-receipt kpi-icon" style="color:#3B6D11"></i><span class="kpi-label">Número de pedidos</span></div>
+                    <div class="kpi-val" style="color:#3B6D11;" th:text="${numeroPedidos}">0</div>
+                    <span class="kpi-badge b-neu">caixa aberto</span>
+                  </div>
+                  <div class="kpi">
+                    <div class="kpi-top"><i class="ti ti-shopping-cart kpi-icon" style="color:#854F0B"></i><span class="kpi-label">Ticket médio</span></div>
+                    <div class="kpi-val" style="color:#854F0B;" th:text="'R$ ' + ${ticketMedio}">R$ 0,00</div>
+                    <span class="kpi-badge b-neu">por cliente</span>
+                  </div>
+                  <div class="kpi">
+                    <div class="kpi-top"><i class="ti ti-chart-line kpi-icon" style="color:#3C3489"></i><span class="kpi-label">Lucro estimado (32%)</span></div>
+                    <div class="kpi-val" style="color:#3C3489;" th:text="'R$ ' + ${lucroEstimado}">R$ 0</div>
+                    <span class="kpi-badge b-pur">operacional</span>
+                  </div>
+                </div>
+
+                <div class="bi-row2">
+                  <div class="bi-card">
+                    <div class="bi-card-title"><i class="ti ti-clock"></i> vendas por hora</div>
+                    <div class="legend-row">
+                      <span class="ltext"><span class="ldot" style="background:#378ADD"></span>pedidos</span>
+                      <span class="ltext"><span class="ldot" style="background:#1D9E75;border-radius:50%"></span>faturamento (R$)</span>
+                    </div>
+                    <div style="position:relative;height:180px;"><canvas id="horasChart"></canvas></div>
+                  </div>
+                  <div class="bi-card">
+                    <div class="bi-card-title"><i class="ti ti-chart-donut"></i> formas de pagamento</div>
+                    <div class="pagto-side">
+                      <div style="position:relative;width:120px;height:120px;flex-shrink:0;"><canvas id="pagtoChart"></canvas></div>
+                      <div class="pagto-meta">
+                        <div class="pagto-row">
+                          <div class="pagto-lbl">Cartão</div>
+                          <div class="pagto-val" id="lbl-val-cartao">R$ 0</div>
+                          <div class="pagto-sub" id="lbl-pct-cartao">0%</div>
+                        </div>
+                        <div class="pagto-row">
+                          <div class="pagto-lbl">Pix</div>
+                          <div class="pagto-val" id="lbl-val-pix">R$ 0</div>
+                          <div class="pagto-sub" id="lbl-pct-pix">0%</div>
+                        </div>
+                        <div class="pagto-row">
+                          <div class="pagto-lbl">Dinheiro</div>
+                          <div class="pagto-val" id="lbl-val-dinheiro">R$ 0</div>
+                          <div class="pagto-sub" id="lbl-pct-dinheiro">0%</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="bi-row2">
+                  <div class="bi-card">
+                    <div class="bi-card-title"><i class="ti ti-trophy"></i> top 5 produtos mais vendidos</div>
+                    <div class="legend-row" style="margin-bottom: 8px;">
+                      <span class="ltext"><span class="ldot" style="background:#378ADD"></span>Qtd Vendida</span>
+                      <span class="ltext"><span class="ldot" style="background:#7F77DD"></span>Receita (R$)</span>
+                    </div>
+                    <div style="position:relative;height:190px;"><canvas id="prodChart"></canvas></div>
+                  </div>
+                  <div class="bi-card">
+                    <div class="bi-card-title"><i class="ti ti-tag"></i> vendas por categoria (Top 5 + Outros)</div>
+                    <div style="position:relative;height:190px;"><canvas id="catChart"></canvas></div>
+                  </div>
+                </div>
+
+                <div class="bi-row3">
+                  
+                  <div class="bi-card">
+                    <div class="bi-card-title"><i class="ti ti-alert-triangle"></i> estoque baixo</div>
+                    
+                    <div th:each="insumo : ${insumosCriticos}" class="stock-item">
+                        <span th:text="${insumo.nome}">Nome do Insumo</span>
+                        <span class="sqty scrit" th:text="${insumo.qtdAtual} + ' un'">0 un</span>
+                    </div>
+                    
+                    <div th:if="${#lists.isEmpty(insumosCriticos)}" class="stock-item" style="border:none; justify-content:center; color:var(--text-secondary); font-style:italic; padding:15px 0;">
+                        Nenhum insumo crítico operando em alerta.
+                    </div>
+                    
+                    <div class="stock-item" style="border-top: 1px solid var(--border-color); margin-top: 8px; padding-top: 8px; font-weight: 600;">
+                        <span>Insumos em Alerta</span>
+                        <span class="sqty slow" th:text="${produtosBaixoEstoque} + ' itens'">0 itens</span>
+                    </div>
+                  </div>
+
+                  <div class="bi-card">
+                    <div class="bi-card-title"><i class="ti ti-ban"></i> produtos sem demanda</div>
+                    
+                    <div th:each="prodSem : ${produtosSemDemanda}" class="nd-item">
+                        <span th:text="${prodSem.nome}">Nome do Produto</span>
+                        <span class="ndbadge">0 vendas</span>
+                    </div>
+                    
+                    <div th:if="${#lists.isEmpty(produtosSemDemanda)}" class="nd-item" style="border:none; justify-content:center; color:var(--text-secondary); font-style:italic; padding:15px 0;">
+                        Todos os produtos registram giro no PDV.
+                    </div>
+                    
+                    <p class="nd-hint" style="margin-top: 8px; border-top: 1px solid var(--border-color); padding-top: 8px;">Sugestão: reduza as ordens de compra deste item.</p>
+                  </div>
+
+                  <div class="bi-card">
+                    <div class="bi-card-title"><i class="ti ti-star"></i> categoria mais lucrativa</div>
+                    <div style="position:relative;height:150px;"><canvas id="lucroChart"></canvas></div>
+                  </div>
+                  
+                </div>
+
+                <div class="insights-row">
+                  <div class="ins i-amb"><i class="ti ti-clock"></i><div class="ins-text"><strong>Pico Operacional Histórico</strong><span id="txt-insight-hora">Carregando dados...</span></div></div>
+                  <div class="ins i-tea"><i class="ti ti-trending-up"></i><div class="ins-text"><strong>Preferência Comercial</strong><span id="txt-insight-pix">Carregando dados...</span></div></div>
+                  <div class="ins i-grn"><i class="ti ti-calendar"></i><div class="ins-text"><strong>Melhor Dia da Semana</strong><span id="txt-insight-dia">Carregando dados...</span></div></div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script th:src="@{/js/estatisticas.js}"></script>
+    <script th:src="@{/js/notificacoes.js}"></script>
+    <script>
+        (function(){
+            var el = document.getElementById('currentDate');
+            if(el){
+                var d = new Date();
+                el.textContent = d.toLocaleDateString('pt-BR', {weekday:'long',day:'numeric',month:'long'});
+            }
+        })();
+    </script>
+</body>
+</html>

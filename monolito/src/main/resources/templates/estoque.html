@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <script>
+        (function () {
+            const saved = localStorage.getItem('sl-theme');
+            if (saved) {
+                document.documentElement.setAttribute('data-theme', saved);
+            }
+        })();
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estoque (Insumos) - StockLanches</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/estilo-clean.css}">
+    <link rel="stylesheet" th:href="@{/css/estoque.css}">
+    <style>
+        /* Estilos adicionais para inputs dentro do modal */
+        .modal-box input,
+        .modal-box select,
+        .modal-box textarea {
+            background: var(--bg-input, var(--bg-card));
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+        .modal-box input:focus,
+        .modal-box select:focus {
+            border-color: var(--accent-blue);
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div>
+            <div class="logo-container">
+                <i class="fas fa-burger logo-icon" style="width:34px;height:34px;background:#2563eb;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;"></i>
+                <div class="logo-text">
+                    <h1>StockLanches</h1>
+                    <p>SaaS v3.0</p>
+                </div>
+            </div>
+
+            <div class="user-profile-card">
+                <p class="user-profile-label">Usuário Logado</p>
+                <p class="user-profile-email" th:text="${emailUsuario}">email@exemplo.com</p>
+            </div>
+
+            <nav class="menu-nav">
+                <span class="menu-label">Operacional</span>
+
+                <a th:href="@{/pdv}" class="menu-item" th:classappend="${activePage == 'pdv'} ? 'active'">
+                    <i class="fas fa-desktop"></i> PDV
+                </a>
+
+                <a th:href="@{/consultar}" class="menu-item" th:classappend="${activePage == 'estoque'} ? 'active'">
+                    <i class="fas fa-boxes-stacked"></i> Estoque
+                </a>
+
+                <a th:href="@{/produtos}" class="menu-item" th:classappend="${activePage == 'produtos'} ? 'active'">
+                    <i class="fas fa-burger"></i> Produtos
+                </a>
+
+                <span class="menu-label">Gestão</span>
+
+                <a th:href="@{/estatisticas}" class="menu-item" th:classappend="${activePage == 'home'} ? 'active'">
+                    <i class="fas fa-chart-line"></i> Estatísticas
+                </a>
+
+                <a th:href="@{/historico}" class="menu-item" th:classappend="${activePage == 'historico'} ? 'active'">
+                    <i class="fas fa-history"></i> Histórico
+                </a>
+
+                <a th:href="@{/configuracoes}" class="menu-item" th:classappend="${activePage == 'configuracoes'} ? 'active'">
+                    <i class="fas fa-cog"></i> Ajustes
+                </a>
+            </nav>
+        </div>
+
+        <div>
+            <a th:href="@{/logout}" class="menu-item btn-logout">
+                <i class="fas fa-sign-out-alt"></i> Sair
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <div class="topbar">
+            <div></div>
+            <span class="topbar-date" id="currentDate"></span>
+        </div>
+
+        <header>
+            <h1>Controle de Estoque</h1>
+            <p>Gerencie os insumos e vincule-os ao cardápio</p>
+        </header>
+
+        <div class="estoque-summary">
+            <div class="summary-card">
+                <div class="summary-card-icon blue"><i class="fas fa-boxes-stacked"></i></div>
+                <div class="summary-card-info">
+                    <p>Total de Insumos</p>
+                    <h3 id="totalInsumos">—</h3>
+                </div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-card-icon green"><i class="fas fa-check-circle"></i></div>
+                <div class="summary-card-info">
+                    <p>Em Estoque Adequado</p>
+                    <h3 id="totalAdequado">—</h3>
+                </div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-card-icon red"><i class="fas fa-exclamation-triangle"></i></div>
+                <div class="summary-card-info">
+                    <p>Estoque Crítico</p>
+                    <h3 id="totalCritico">—</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="estoque-toolbar">
+            <div class="search-wrapper">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInsumo" placeholder="Buscar insumo..." maxlength="40">
+            </div>
+
+            <select class="filter-select" id="filtroStatus">
+                <option value="todos">Todos os status</option>
+                <option value="adequado">Adequado</option>
+                <option value="alerta">Alerta</option>
+                <option value="critico">Crítico</option>
+            </select>
+
+            <button class="btn-add-insumo" onclick="abrirModalAdicionar()">
+                <i class="fas fa-plus"></i> Adicionar Insumo
+            </button>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="stock-table">
+                <thead>
+                    <tr>
+                        <th style="width:70px">ID</th>
+                        <th>Insumo</th>
+                        <th style="width:180px">Qtd Atual</th>
+                        <th style="width:90px">Unidade</th>
+                        <th style="width:130px">Status</th>
+                        <th style="width:130px;text-align:right">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyInsumos">
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+</div>
+
+<div class="modal-overlay" id="modalInsumo">
+    <div class="modal-box" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary); box-shadow: var(--shadow-md); border-radius:16px; width:500px; max-width:90%;">
+        <div class="modal-header" style="border-bottom: 1px solid var(--border-color); padding:20px 24px 12px 24px; display:flex; justify-content:space-between; align-items:center;">
+            <h3 id="formInsumoTitle" style="color: var(--text-primary); font-weight: 700; margin:0;">Adicionar Insumo</h3>
+            <button class="btn-close-modal" onclick="fecharModalInsumo()" style="border:none; background:none; cursor:pointer; font-size:1.5rem; color: var(--text-muted);">&times;</button>
+        </div>
+
+        <div class="modal-body" style="padding: 20px 24px 10px 24px;">
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Nome do Insumo *</label>
+                <input type="text" id="formInsumoNome" placeholder="Ex: Pão de Hambúrguer" maxlength="40" style="width:100%; padding:10px; border:1px solid var(--border-color); border-radius:8px; margin-top: 4px; background: var(--bg-input, var(--bg-card)); color: var(--text-primary);">
+            </div>
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom: 15px;">
+                <div class="form-group">
+                    <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Qtd Atual *</label>
+                    <input type="number" id="formInsumoQtd" value="0" min="0" step="any" style="width:100%; padding:10px; border:1px solid var(--border-color); border-radius:8px; margin-top: 4px; background: var(--bg-input, var(--bg-card)); color: var(--text-primary);">
+                </div>
+                <div class="form-group">
+                    <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Qtd Mínima (Alerta) *</label>
+                    <input type="number" id="formInsumoMin" value="0" min="0" step="any" style="width:100%; padding:10px; border:1px solid var(--border-color); border-radius:8px; margin-top: 4px; background: var(--bg-input, var(--bg-card)); color: var(--text-primary);">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:16px;">
+                <label style="display:block; font-size:0.85rem; font-weight:600; color: var(--text-secondary); margin-bottom:6px;">Unidade de Medida</label>
+                <select id="formInsumoUnd" style="width:100%; padding:10px; border:1px solid var(--border-color); border-radius:8px; background: var(--bg-input, var(--bg-card)); color: var(--text-primary);">
+                    <option value="un">un (Unidade)</option>
+                    <option value="g">g (Gramas)</option>
+                    <option value="kg">kg (Quilogramas)</option>
+                    <option value="ml">ml (Mililitros)</option>
+                    <option value="l">l (Litros)</option>
+                    <option value="cx">cx (Caixa)</option>
+                    <option value="pct">pct (Pacote)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="modal-footer" style="border-top: 1px solid var(--border-color); padding:16px 24px 20px 24px; display:flex; justify-content:flex-end; gap:12px;">
+            <button class="btn-cancel" onclick="fecharModalInsumo()" style="padding:10px 20px; border:none; background: var(--bg-main); border-radius:8px; cursor:pointer; font-weight: 600; color: var(--text-secondary);">Cancelar</button>
+            <button class="btn-primary" onclick="salvarInsumo()" style="padding:10px 24px; border:none; background: #2563eb; color: white; border-radius:8px; cursor:pointer; font-weight: 700;">
+                <i class="fas fa-save"></i> Salvar Insumo
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalExcluir">
+    <div class="modal-box" style="width:420px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary); box-shadow: var(--shadow-md); border-radius:16px;">
+        <div class="modal-header" style="border-bottom: 1px solid var(--border-color); padding:20px 24px 12px 24px; display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="color: var(--text-primary); font-weight: 700; margin:0;">Confirmar Exclusão</h3>
+            <button class="btn-close-modal" onclick="fecharModalExcluir()" style="border:none; background:none; cursor:pointer; font-size:1.5rem; color: var(--text-muted);">&times;</button>
+        </div>
+
+        <div class="modal-body" style="text-align:center; padding:2rem 1.5rem;">
+            <div style="width:56px;height:56px;background:#fee2e2;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:1.4rem;color:var(--accent-red)">
+                <i class="fas fa-trash"></i>
+            </div>
+            <p style="font-size:1rem;font-weight:700;margin-bottom:0.5rem; color: var(--text-primary);">Excluir insumo?</p>
+            <p style="color:var(--text-secondary);font-size:0.875rem">
+                O insumo <strong id="excluirNome" style="color: var(--text-primary);"></strong> será removido permanentemente
+                junto com todos os seus vínculos de produtos.
+            </p>
+        </div>
+
+        <div class="modal-footer" style="border-top: 1px solid var(--border-color); padding:16px 24px 20px 24px; display:flex; justify-content:flex-end; gap:12px;">
+            <button class="btn-cancel" onclick="fecharModalExcluir()" style="padding:10px 20px; border:none; background: var(--bg-main); border-radius:8px; cursor:pointer; font-weight: 600; color: var(--text-secondary);">Cancelar</button>
+            <button class="btn-danger" onclick="confirmarExcluir()" style="padding:10px 24px; border:none; background: #dc2626; color: white; border-radius:8px; cursor:pointer; font-weight: 700;">
+                <i class="fas fa-trash"></i> Sim, excluir
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast">
+    <i class="fas fa-check-circle ok"></i>
+    <span>Operação realizada com sucesso!</span>
+</div>
+
+<script th:src="@{/js/estoque.js}"></script>
+    <script th:src="@{/js/notificacoes.js}"></script>
+    <script>
+        (function(){
+            var el = document.getElementById('currentDate');
+            if(el){
+                var d = new Date();
+                el.textContent = d.toLocaleDateString('pt-BR', {weekday:'long',day:'numeric',month:'long'});
+            }
+        })();
+    </script>
+</body>
+</html>
